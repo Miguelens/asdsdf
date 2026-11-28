@@ -1,0 +1,32 @@
+# MySQL para AutoFix en el puerto 3310 de tu equipo
+#   Levantar:                     docker compose up -d
+#   Reiniciar desde cero:         docker compose down -v && docker compose up -d
+#   Probar "sin conexión" (Fig 3): docker compose stop
+#
+# La primera vez que se crea el volumen, MySQL ejecuta en orden los scripts de ./sql:
+#   01_crear_autofix.sql   -> base autofix, tablas auto y furgon, usuario autofix_app
+#   02_insert_pruebas.sql  -> 1 auto y 1 furgón de prueba
+#
+# IMPORTANTE: si ya tenías el volumen anterior (con la tabla vehiculo),
+# ejecuta "docker compose down -v" para que se vuelvan a correr los scripts.
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: autofix-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-RootLab2026}
+      TZ: America/Santiago
+    ports:
+      - "127.0.0.1:3310:3306"   # solo accesible desde tu equipo
+    volumes:
+      - ./sql:/docker-entrypoint-initdb.d:ro
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  mysql_data:
